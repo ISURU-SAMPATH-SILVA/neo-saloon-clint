@@ -2,6 +2,9 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 // Get a free hosted Postgres database in seconds: `npx create-db`
+//npx prisma generate
+//npx prisma migrate dev
+//npx prisma studio
 
 generator client {
   provider = "prisma-client"
@@ -11,6 +14,16 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-model Ex{
-emale String @id
+model User {
+  id          String    @id @default(uuid())
+  email       String    @unique
+  phoneNumber String ?    @unique
+  firstName   String
+  lastName    String
+  password    String
+  role        String    @default("CUSTOMER")
+  status      String    @default("ACTIVE") // ACTIVE, BANNED, SUSPENDED
+  createDate  DateTime  @default(now())
+  lastLogin   DateTime?
+  privileges  String[]  @default([])
 }
