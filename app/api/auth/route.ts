@@ -5,10 +5,22 @@ import * as jose from "jose";
 
 export async function POST(requst: NextRequest) {
   const body = await requst.json();
+  //
   if (body.email == null) {
     return NextResponse.json({
       message: "email is required",
-    });
+    },{
+      status:422
+    }
+  );
+  }
+  if (body.password == null) {
+    return NextResponse.json({
+      message: "password is required",
+    },{
+      status:422
+    }
+  );
   }
   const user = await prisma.user.findFirst({
     where: {
@@ -18,14 +30,56 @@ export async function POST(requst: NextRequest) {
   if (user == null) {
     return NextResponse.json({
       message: "user not found",
+      
+    },{
+
+      status:401
     });
   }
 
+  if(user.status !="ACTIVE"){
+    if(user.status === "BANNED"){
+        return NextResponse.json({
+      messeage:"Your Account is BANNED. Please contact the administrator"
+    },{
+      status:403
+    })
+
+    }else if(user.status === "SUSPENDED"){
+      return NextResponse.json({
+        messeage:"Your Account is SUSPENDED. Please contact the administrator"
+      },
+    {
+      status:403
+    })
+    }
+
+    else{
+      return NextResponse.json({
+        messeage:"Your Account is INACTIVE. Please contact the administrator"
+      },
+    {
+      status:403
+    })
+    }
+  
+  }
+
   const isPasswordValid = await bcrypt.compare(body.password, user.password);//pw hashing
-  if (isPasswordValid) {//jwt token generation
+  if (isPasswordValid) {   
+    await prisma.user.update({
+      where:{
+        id:user.id
+      },
+      data:{
+        lastLogin:new Date()
+      }
+    })
+    //jwt token generation
     const secretText = process.env.jose_secret as string;
     const secrer = new TextEncoder().encode(secretText);
     const token = await new jose.SignJWT({
+      id:user.id,
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
@@ -52,6 +106,8 @@ const response = NextResponse.json({
   else {
     return NextResponse.json({
       message: "password is incorrect",
+    },{
+      status:401
     });
   }
 }

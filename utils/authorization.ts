@@ -1,17 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as jose from "jose";
- export async function getUser(request: NextRequest) {
+import { RequestUserType } from "@/types/requestUser";
+
+//user kenk ganna function eka
+ export async function getUser(request: NextRequest) :Promise<RequestUserType | null> {
   const loginToken = request.cookies.get("UserLoging")?.value;
 
   const secretText = process.env.jose_secret as string;
 
   const secret = new TextEncoder().encode(secretText);
   try {
-    const user = await jose.jwtVerify(loginToken||"", secret);
-    return user.payload;
+    const tokenData =await jose.jwtVerify(loginToken||"", secret);
+    const user = tokenData.payload as unknown as RequestUserType;
+    return user
   } catch (error) {
-    return NextResponse.json({
-      message: "Invalid token",
-    });
+    return null;
   }
+}
+//user kenek privileges thiyasnwada balana function eka
+export async function isPrivileges( request : NextRequest,privileges:string ): Promise<boolean>{
+const user:RequestUserType | null =await getUser(request)
+if(user == null)
+{
+  return false
+}
+if(user.privileges.includes(privileges))
+  {return true}
+else{
+  return false
+}
+
+
 }
