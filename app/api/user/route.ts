@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import z from "zod";
 import { UserSelfUpdateRequestSchem } from "@/types/dto/UserSelfUpdateRequest";
 import { UserUpdateByAdminRequestSchema } from "@/types/dto/UserUpdateByAdminRequest";
+import getPaginationInfo from "@/utils/pagelnfoRetrieval";
 
 export async function GET(request: NextRequest) {
   const haveprivileges = await isPrivileges(request, "user : read");
@@ -20,13 +21,10 @@ export async function GET(request: NextRequest) {
       },
     );
   }
-  const pageNumberInString = request.nextUrl.searchParams.get("page") || "1";
-  const pageNumber = parseInt(pageNumberInString as string);
-  const pageSizeInString = request.nextUrl.searchParams.get("size") || "10";
-  const pageSize = parseInt(pageSizeInString as string);
+  const params =getPaginationInfo(request)
   const userCount = await prisma.user.count();
-  const totalPages = Math.ceil(userCount / pageSize); //pages gana
-  if (pageNumber < 1 || pageNumber > totalPages) {
+  const totalPages = Math.ceil(userCount /params.pageSize); //pages gana
+  if (params.pageNumber < 1 || params.pageNumber > totalPages) {
     return NextResponse.json(
       {
         message: "Page Numaber Exceed the total pages",
@@ -37,8 +35,8 @@ export async function GET(request: NextRequest) {
     );
   }
   const users = await prisma.user.findMany({
-    skip: (pageNumber - 1) * pageSize,
-    take: pageSize,
+    skip: (params.pageNumber - 1) * params.pageSize,
+    take: params.pageSize,
     select: {
       id: true,
       email: true,
@@ -58,8 +56,8 @@ export async function GET(request: NextRequest) {
       message: "successful user loading..",
       users: users,
       pagination: {
-        page: pageNumber,
-        size: pageSize,
+        page: params.pageNumber,
+        size: params.pageSize,
         total: userCount,
         totalPages: totalPages,
         totalCount: userCount,
