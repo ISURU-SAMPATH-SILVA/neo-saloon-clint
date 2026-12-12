@@ -11,6 +11,13 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const params = getPageInfo(request);
+ if (params.pageSize > 50) {
+  return NextResponse.json(
+    { message: "page size cannot be greater than 50" },
+    { status: 400 }
+  );
+}
+
   const hasPrivalege = await isPrivileges(request, "Product : read");
   if (hasPrivalege) {
     const totalProduct = await prisma.product.count(
