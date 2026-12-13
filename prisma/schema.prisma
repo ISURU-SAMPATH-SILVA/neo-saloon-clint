@@ -96,10 +96,18 @@ model Order {
   id                   Int                   @id @default(autoincrement())
   date                 DateTime              @default(now())
   deliveryStatus       OrderDeliveryStatus   @default(PENDING)
-  placedByUserId       String
-  placedByUser         User                  @relation(fields: [placedByUserId], references: [id])
+  customerName         String
+  customerPhone        String
+  customerEmail        String?
+  addressLine1         String
+  addressLine2         String?
+  city                 String
+  postalCode           String
+  country              String                @default("Sri Lanka")
+  placedByUserId       String?
+  placedByUser         User?                 @relation(fields: [placedByUserId], references: [id])
   payment              Payment?
-  totalAmount          Decimal
+  totalAmount          Decimal               @db.Decimal(10, 2)
   orderItem            OrderItem[]
   note                 String?
   orderTotalAdjustment OrderTotalAdjustment?
