@@ -24,6 +24,8 @@ if(user == null)
 {
   return false
 }
+if(user.privileges.includes("*")){
+return true}
 if(user.privileges.includes(privileges))
   {return true}
 else{

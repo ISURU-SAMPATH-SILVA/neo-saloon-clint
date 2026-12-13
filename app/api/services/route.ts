@@ -1,0 +1,178 @@
+import { createService } from "@/controllers/services/createServices";
+import deleteService from "@/controllers/services/deleteServices";
+import { editService } from "@/controllers/services/editServices";
+import { retrieveServices } from "@/controllers/services/retrieveServices";
+import ServiceCreationRequestSchema from "@/types/dto/ServicesCreationRequest";
+import catchError from "@/types/errorHdaling/catch";
+import { getUser, isPrivileges } from "@/utils/authorization";
+import { getFirstError } from "@/utils/getFristZodeError";
+import { request } from "http";
+import { NextRequest, NextResponse } from "next/server";
+
+export async function GET(request: NextRequest) {
+  try {
+    const searchParams = request.nextUrl.searchParams;
+    const params = {
+      pageNumber: Number(searchParams.get("pageNumber")) || 1,
+      pageSize: Number(searchParams.get("pageSize")) || 10,
+    };
+
+    const hasPrivilege = await isPrivileges(request, "service : read");
+    const response = await retrieveServices(params, hasPrivilege);
+
+    return NextResponse.json(response, { status: 200 });
+  } catch (error) {
+    return catchError(error);
+  }
+}
+export async function POST(request: NextRequest) {
+  try {
+    const user = await getUser(request);
+    if (!user) {
+      return NextResponse.json(
+        {
+          massage: "unauthorized",
+        },
+        {
+          status: 401,
+        },
+      );
+    }
+    if (!(await isPrivileges(request, "service : create"))) {
+      return NextResponse.json(
+        {
+          massage: "unauthorized",
+        },
+        {
+          status: 403,
+        },
+      );
+    }
+
+    const body = await request.json();
+
+    const validationResult = ServiceCreationRequestSchema.safeParse(body);
+
+    if (!validationResult.success) {
+      const message = getFirstError(validationResult.error);
+
+      return NextResponse.json(
+        {
+          message: message,
+        },
+        {
+          status: 400,
+        },
+      );
+    }
+
+    const respons = await createService(validationResult.data);
+    return NextResponse.json(
+      {
+        massage: "Services create Successfully",
+      },
+      {
+        status: 201,
+      },
+    );
+  } catch (error) {
+    if (error instanceof Error) {
+      return NextResponse.json({ message: error.message }, { status: 400 });
+    }
+
+    console.error("Create order error:", error);
+    return NextResponse.json(
+      { message: "Internal server error" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const user = await getUser(request);
+    if (!user) {
+      return NextResponse.json(
+        {
+          massage: "unauthorized",
+        },
+        {
+          status: 401,
+        },
+      );
+    }
+    if (!(await isPrivileges(request, "service : update"))) {
+      return NextResponse.json(
+        {
+          massage: "unauthorized",
+        },
+        {
+          status: 403,
+        },
+      );
+    }
+    const serviceId = request.nextUrl.searchParams.get("serviceId") || "";
+    const body = await request.json();
+    const validationResult = ServiceCreationRequestSchema.safeParse(body);
+     if (!validationResult.success) {
+      const message = getFirstError(validationResult.error);
+
+      return NextResponse.json(
+        {
+          message: message,
+        },
+        {
+          status: 400,
+        },
+      );
+    }
+await editService(validationResult.data , serviceId)
+return NextResponse.json(
+    {
+        message:"Service Update succesfully"
+    }
+)
+
+  } catch (error) {
+    if(error instanceof Error){
+      return NextResponse.json(
+       {
+         massage:error.message
+       },{
+        status:400
+       }
+      )
+    }
+  }
+}
+export async function DELETE(request: NextRequest) {
+  try{
+if(!await isPrivileges(request,"service : delete")){
+  return NextResponse.json({
+    massage:"Forbidden"
+  },{
+    status:403
+  })
+  const serviceId =request.nextUrl.searchParams.get("serviceId")||""
+  await deleteService(serviceId) 
+  return NextResponse.json({
+    massage:"service delete successfully"
+  },{
+    status:201
+  })
+}
+
+  }catch(error){
+
+    if(error instanceof Error){
+      return NextResponse.json(
+       {
+         massage:error.message
+       },{
+        status:400
+       }
+      )
+    }
+  }
+  
+}
