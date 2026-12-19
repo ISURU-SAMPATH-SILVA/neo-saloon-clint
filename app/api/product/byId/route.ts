@@ -13,9 +13,29 @@ export async function GET(request: NextRequest) {
     );
   }
   try {
-    const product = await prisma.product.findUnique({
-      where: { id: id },
-    });
+   const product = await prisma.product.findUnique({
+  where: { id },
+  select: {
+    id: true,
+    sku: true,
+    name: true,
+    altName: true,
+    description: true,
+    stock: true,
+    status: true,
+    price: true,
+    compareAtPrice: true,
+    brand: true,
+    model: true,
+    media: {
+      select: {
+        id: true,
+        url: true,
+        type: true,
+      },
+    },
+  },
+});
 
     if (product == null) {
       return NextResponse.json(

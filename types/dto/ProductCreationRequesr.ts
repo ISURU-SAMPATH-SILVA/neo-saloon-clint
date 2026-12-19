@@ -2,7 +2,7 @@ import { z } from "zod";
 const ProductCreationRequestSchema = z.object({
   sku: z
     .string()
-    .max(50, "SKU must be less than 45 characters")
+    .max(45, "SKU must be less than 45 characters")
     .min(1, "Required"),
   name: z
     .string()
@@ -31,14 +31,7 @@ const ProductCreationRequestSchema = z.object({
   compareAtPrice: z.number().min(0).optional(),
   brand: z.string().max(100, "must be less than 100 characters").optional(),
   model: z.string().max(100, "must be less than 100 characters").optional(),
-  media: z
-    .array(
-      z.object({
-        url: z.string().url(),
-        type: z.enum(["IMAGE", "VIDEO"]),
-      }),
-    )
-    .optional(),
+ mediaIds: z.array(z.string()).default([]),
 });
 
 export type ProductCreationRequest = z.infer<

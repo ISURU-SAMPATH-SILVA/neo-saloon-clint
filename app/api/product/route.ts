@@ -11,24 +11,22 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const params = getPageInfo(request);
- if (params.pageSize > 50) {
-  return NextResponse.json(
-    { message: "page size cannot be greater than 50" },
-    { status: 400 }
-  );
-}
+  if (params.pageSize > 50) {
+    return NextResponse.json(
+      { message: "page size cannot be greater than 50" },
+      { status: 400 },
+    );
+  }
 
   const hasPrivalege = await isPrivileges(request, "Product : read");
   if (hasPrivalege) {
-    const totalProduct = await prisma.product.count(
-      {
-        where:{NOT :{
-          status :ProductStatus.DISCONTINUED
-        }
-
-        }
-      }
-    );
+    const totalProduct = await prisma.product.count({
+      where: {
+        NOT: {
+          status: ProductStatus.DISCONTINUED,
+        },
+      },
+    });
 
     const toatalPages = Math.ceil(totalProduct / params.pageSize);
     const products = await prisma.product.findMany({
@@ -36,11 +34,12 @@ export async function GET(request: NextRequest) {
       take: params.pageSize,
       include: {
         media: true,
-      },where:{
-        NOT :{
-          status :ProductStatus.DISCONTINUED
-        }
-      }
+      },
+      where: {
+        NOT: {
+          status: ProductStatus.DISCONTINUED,
+        },
+      },
     });
     return NextResponse.json({
       message: "Products retrieved successfully",
@@ -52,32 +51,33 @@ export async function GET(request: NextRequest) {
         totalProducts: totalProduct,
       },
     });
-  }else{
+  } else {
     const totalaProduct = await prisma.product.count({
-      where:{
-        status :ProductStatus.ACTIVE
-      }
-    })
-    const totalPages = Math.ceil(totalaProduct/params.pageSize)
+      where: {
+        status: ProductStatus.ACTIVE,
+      },
+    });
+    const totalPages = Math.ceil(totalaProduct / params.pageSize);
     const products = await prisma.product.findMany({
-      skip:(params.pageNumber - 1) * params.pageSize,
+      skip: (params.pageNumber - 1) * params.pageSize,
       take: params.pageSize,
-      include :{
-        media : true
-      },where:{
-        status :ProductStatus.ACTIVE
-      }
-    })
+      include: {
+        media: true,
+      },
+      where: {
+        status: ProductStatus.ACTIVE,
+      },
+    });
     return NextResponse.json({
-      message :"products retrieved successfully",
-      products : products,
-      pagination :{
-        pageNumber : params.pageNumber,
-        pageSize : params.pageSize,
-        totalPages : totalPages,
-        totalProducts : totalaProduct
-      }
-    })
+      message: "products retrieved successfully",
+      products: products,
+      pagination: {
+        pageNumber: params.pageNumber,
+        pageSize: params.pageSize,
+        totalPages: totalPages,
+        totalProducts: totalaProduct,
+      },
+    });
   }
 }
 
@@ -111,10 +111,11 @@ export async function POST(request: NextRequest) {
           compareAtPrice: parsedBody.compareAtPrice,
           brand: parsedBody.brand,
           model: parsedBody.model,
-          media: {
-            create: parsedBody.media,
-          },
-        },
+        media: parsedBody.mediaIds.length
+  ? {
+      connect: parsedBody.mediaIds.map((id) => ({ id })),
+    }
+  : undefined,}
       });
       return NextResponse.json({
         message: "Product created successfully",
@@ -223,14 +224,13 @@ export async function PUT(request: NextRequest) {
           status: 404,
         },
       );
-      
     }
-    if(existingProduct.status === ProductStatus.DISCONTINUED){
+    if (existingProduct.status === ProductStatus.DISCONTINUED) {
       return NextResponse.json(
         { message: "Cannot update product Not Found" },
         { status: 400 },
       );
-    } 
+    }
     if (parsedBody.sku && parsedBody.sku !== existingProduct.sku) {
       const skuExists = await prisma.product.findUnique({
         where: { sku: parsedBody.sku },

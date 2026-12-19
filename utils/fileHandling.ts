@@ -84,7 +84,7 @@ export async function hasValidSignature(file: File): Promise<boolean> {
 export function getMediaType(file: File): MediaType {
 	if (file.type.startsWith("image/")) {
 		return MediaType.IMAGE;
-	} else if (file.type === "pdf/") {
+	} else if (file.type === "application/pdf") {
 		return MediaType.PDF;
 	} else if (file.type.startsWith("video/")) {
 		return MediaType.VIDEO;
@@ -92,7 +92,6 @@ export function getMediaType(file: File): MediaType {
 		throw new InvalidFileError("Unknown media type");
 	}
 }
-
 export async function uploadFileToSupabase(file: File) {
 	if (!isValidFile(file)) {
 		throw new InvalidFileError(
@@ -116,10 +115,10 @@ export async function uploadFileToSupabase(file: File) {
 		});
 
 	if (uploadError) {
-		throw new FileUploadError(
-			"Error uploading file to Supabase: " ,
-		);
-	}
+	throw new FileUploadError(
+		"Error uploading file to Supabase: " + uploadError.message,
+	);
+}
 
 	try {
 		const media = await prisma.media.create({
