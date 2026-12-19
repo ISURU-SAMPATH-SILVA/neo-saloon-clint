@@ -146,33 +146,24 @@ return NextResponse.json(
   }
 }
 export async function DELETE(request: NextRequest) {
-  try{
-if(!await isPrivileges(request,"service : delete")){
-  return NextResponse.json({
-    massage:"Forbidden"
-  },{
-    status:403
-  })
-  const serviceId =request.nextUrl.searchParams.get("serviceId")||""
-  await deleteService(serviceId) 
-  return NextResponse.json({
-    massage:"service delete successfully"
-  },{
-    status:201
-  })
-}
-
-  }catch(error){
-
-    if(error instanceof Error){
+  try {
+    if (!(await isPrivileges(request, "service : delete"))) {
       return NextResponse.json(
-       {
-         massage:error.message
-       },{
-        status:400
-       }
-      )
+        { massage: "Forbidden" },
+        { status: 403 }
+      );
+    }
+
+    const serviceId = request.nextUrl.searchParams.get("serviceId") || "";
+    await deleteService(serviceId);
+    
+    return NextResponse.json(
+      { massage: "service delete successfully" },
+      { status: 200 }
+    );
+  } catch (error) {
+    if (error instanceof Error) {
+      return NextResponse.json({ massage: error.message }, { status: 400 });
     }
   }
-  
 }
