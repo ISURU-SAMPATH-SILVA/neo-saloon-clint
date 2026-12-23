@@ -23,23 +23,23 @@ model User {
   lastName    String
   password    String
 
-  role       String    @default("CUSTOMER")
-  status     String    @default("ACTIVE") // ACTIVE, BANNED, SUSPENDED
-  createDate DateTime  @default(now())
-  lastLogin  DateTime?
-  cart       Cart?     @relation("UserCart")
-
-  privileges           String[]      @default([])
-  profileImage         String        @default("images/profile/default.png")
+  role                 String            @default("CUSTOMER")
+  status               String            @default("ACTIVE") // ACTIVE, BANNED, SUSPENDED
+  createDate           DateTime          @default(now())
+  lastLogin            DateTime?
+  cart                 Cart?             @relation("UserCart")
+  media                UserMediaRecode[]
+  privileges           String[]          @default([])
+  profileImage         String            @default("images/profile/default.png")
   orders               Order[]
   emailOTP             EmailOTP[]
-  paymentsMade         Payment[]     @relation("PaymentPaidBy")
-  paymentsReviewd      Payment[]     @relation("PaymentReviewedBy")
-  appointmentsPlaced   Appointment[] @relation("AppointmentPlacedBy")
-  appointmentsAssigned Appointment[] @relation("AppointmentAssignedTo")
-  appointmentsDone     Appointment[] @relation("AppointmentDoneBy")
-  approvedLeaves       Leave[]       @relation("LeaveApprovedBy")
-  leaves               Leave[]       @relation("LeaveUser")
+  paymentsMade         Payment[]         @relation("PaymentPaidBy")
+  paymentsReviewd      Payment[]         @relation("PaymentReviewedBy")
+  appointmentsPlaced   Appointment[]     @relation("AppointmentPlacedBy")
+  appointmentsAssigned Appointment[]     @relation("AppointmentAssignedTo")
+  appointmentsDone     Appointment[]     @relation("AppointmentDoneBy")
+  approvedLeaves       Leave[]           @relation("LeaveApprovedBy")
+  leaves               Leave[]           @relation("LeaveUser")
 }
 
 enum ProductStatus {
@@ -49,29 +49,29 @@ enum ProductStatus {
 }
 
 model Product {
-  id             String        @id @default(uuid())
-  sku            String        @unique
+  id             String               @id @default(uuid())
+  sku            String               @unique
   name           String
-  altName        String[]      @default([])
+  altName        String[]             @default([])
   description    String
-  stock          Int           @default(0)
-  status         ProductStatus @default(ACTIVE) //ACTIVE ,INACTIVE,DISCONTINUED
+  stock          Int                  @default(0)
+  status         ProductStatus        @default(ACTIVE) //ACTIVE ,INACTIVE,DISCONTINUED
   price          Float
   compareAtPrice Float?
   brand          String?
   model          String?
-media ProductMediaRecode[]
+  media          ProductMediaRecode[]
   orderItems     OrderItem[]
   cartItems      CartItem[]
 }
 
 model ProductMediaRecode {
-  id        String @id @default(uuid())
+  id        String  @id @default(uuid())
   productId String
   mediaId   String
   index     Int
-  product Product @relation(fields: [productId],references: [id],onDelete:Cascade)
-  media Media @relation(fields: [mediaId],references: [id], onDelete:Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media     Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
 }
 
 enum MediaType {
@@ -86,14 +86,14 @@ enum MediaLocation {
 }
 
 model Media {
-  id       String        @id @default(uuid())
-  url      String
-  type     MediaType
-  location MediaLocation @default(SUPABASE)
-productMeda ProductMediaRecode[]
-
-
- 
+  id          String               @id @default(uuid())
+  url         String
+  type        MediaType
+  location    MediaLocation        @default(SUPABASE)
+  productMeda ProductMediaRecode[]
+  variantId   VariantMediaRecode[]
+  serviceId   ServiceMediaRecode[]
+  userId      UserMediaRecode[]
 }
 
 enum OrderDeliveryStatus {
@@ -199,6 +199,33 @@ enum ServiceStatus {
   DISCONTINUED
 }
 
+model UserMediaRecode {
+  id      String @id @default(uuid())
+  usereId String
+  mediaId String
+  index   Int
+  user    User   @relation(fields: [usereId], references: [id])
+  media   Media  @relation(fields: [mediaId], references: [id])
+}
+
+model ServiceMediaRecode {
+  id        String  @id @default(uuid())
+  serviceId String
+  mediaId   String
+  index     Int
+  service   Service @relation(fields: [serviceId], references: [id])
+  media     Media   @relation(fields: [mediaId], references: [id])
+}
+
+model VariantMediaRecode {
+  id       String  @id @default(uuid())
+  variantId String
+  mediaId  String
+  index    Int
+  variant  Variant @relation(fields: [variantId], references: [id])
+  media    Media   @relation(fields: [mediaId], references: [id])
+}
+
 model Service {
   id                        String               @id @default(uuid())
   name                      String
@@ -209,7 +236,7 @@ model Service {
   status                    ServiceStatus        @default(ACTIVE)
   variants                  Variant[]
   priorConsultationRequired Boolean              @default(false)
- 
+  media                     ServiceMediaRecode[]
   appointmentServices       AppointmentService[]
 }
 
@@ -221,7 +248,7 @@ model Variant {
   serviceId                 String
   service                   Service              @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   priorConsultationRequired Boolean              @default(false)
- 
+  media                     VariantMediaRecode[]
   appointmentServices       AppointmentService[]
 }
 

@@ -9,6 +9,7 @@ import { isPrivileges } from "@/utils/authorization";
 import getPageInfo from "@/utils/pagelnfoRetrieval";
 import { NextRequest, NextResponse } from "next/server";
 
+
 export async function GET(request: NextRequest) {
   const params = getPageInfo(request);
   if (params.pageSize > 50) {
@@ -33,7 +34,13 @@ export async function GET(request: NextRequest) {
       skip: (params.pageNumber - 1) * params.pageSize,
       take: params.pageSize,
       include: {
-        media: true,
+        media: {
+          orderBy: {
+            index: "asc",
+          },include:{
+            media:true
+          }
+        },
       },
       where: {
         NOT: {
@@ -61,8 +68,14 @@ export async function GET(request: NextRequest) {
     const products = await prisma.product.findMany({
       skip: (params.pageNumber - 1) * params.pageSize,
       take: params.pageSize,
-      include: {
-        media: true,
+     include: {
+        media: {
+          orderBy: {
+            index: "asc",
+          },include:{
+            media:true
+          }
+        },
       },
       where: {
         status: ProductStatus.ACTIVE,
@@ -99,7 +112,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      await prisma.product.create({
+      const product = await prisma.product.create({
         data: {
           sku: parsedBody.sku,
           name: parsedBody.name,
@@ -111,12 +124,41 @@ export async function POST(request: NextRequest) {
           compareAtPrice: parsedBody.compareAtPrice,
           brand: parsedBody.brand,
           model: parsedBody.model,
-        media: parsedBody.mediaIds.length
-  ? {
-      connect: parsedBody.mediaIds.map((id) => ({ id })),
-    }
-  : undefined,}
+        },
       });
+
+      const mediaIds: string[] = body.mediaIds;
+
+      if (mediaIds != null && mediaIds.length > 0) {
+        for (let i = 0; i < mediaIds.length; i++) {
+          const mediaId = mediaIds[i];
+
+          const ifExists = await prisma.media.findUnique({
+            where: {
+              id: mediaIds[i],
+            },
+          });
+
+          if (ifExists == null) {
+            continue;
+          }
+
+          if (i === 0 && ifExists.type !== "IMAGE") {
+            return NextResponse.json(
+              { message: "First media item must be an image." },
+              { status: 400 },
+            );
+          }
+          await prisma.productMediaRecode.create({
+            data: {
+              productId: product.id,
+              mediaId: mediaId,
+              index: i,
+            },
+          });
+        }
+      }
+
       return NextResponse.json({
         message: "Product created successfully",
       });
@@ -242,47 +284,67 @@ export async function PUT(request: NextRequest) {
         );
       }
     }
-    await prisma.product.update({
-      where: { id: id },
-      data: {
-        sku: parsedBody.sku || existingProduct.sku,
-        name: parsedBody.name || existingProduct.name,
-        altName: parsedBody.altName || existingProduct.altName,
-        stock: parsedBody.stock || existingProduct.stock,
-        status: parsedBody.status || existingProduct.status,
-        price: parsedBody.price || existingProduct.price,
-        description: parsedBody.description || existingProduct.description,
-        brand: parsedBody.brand || existingProduct.brand,
-        model: parsedBody.model || existingProduct.model,
-        compareAtPrice: parsedBody.compareAt || existingProduct.compareAtPrice,
+  await prisma.product.update({
+  where: { id: id },
+  data: {
+    sku: parsedBody.sku ?? existingProduct.sku,
+    name: parsedBody.name ?? existingProduct.name,
+    altName: parsedBody.altName ?? existingProduct.altName,
+    stock: parsedBody.stock ?? existingProduct.stock,
+    status: parsedBody.status ?? existingProduct.status,
+    price: parsedBody.price ?? existingProduct.price,
+    description: parsedBody.description ?? existingProduct.description,
+    brand: parsedBody.brand ?? existingProduct.brand,
+    model: parsedBody.model ?? existingProduct.model,
+    compareAtPrice: parsedBody.compareAt ?? existingProduct.compareAtPrice,
+  },
+});
+
+if (parsedBody.mediaIds != null) {
+  await prisma.productMediaRecode.deleteMany({
+    where: {
+      productId: id,
+    },
+  });
+
+  // create new media records
+  for (let i = 0; i < parsedBody.mediaIds.length; i++) {
+    const ifExists = await prisma.media.findUnique({
+      where: {
+        id: parsedBody.mediaIds[i],
       },
     });
 
-    if (parsedBody.media != null && parsedBody.media.length > 0) {
-      const passMediaArry = MediaArrySchema.parse(parsedBody.media);
-      await prisma.media.deleteMany({
-        where: { productId: id },
-      });
-      await prisma.product.update({
-        where: {
-          id: id,
-        },
-        data: {
-          media: {
-            create: parsedBody.media,
-          },
-        },
-      });
+    if (!ifExists) {
+      continue;
     }
-    return NextResponse.json(
-      {
-        message: "Product updated successfully",
+
+    if (i === 0 && ifExists.type !== "IMAGE") {
+      return NextResponse.json(
+        { message: "First media item must be an image." },
+        { status: 400 },
+      );
+    }
+
+    await prisma.productMediaRecode.create({
+      data: {
+        productId: id,
+        mediaId: parsedBody.mediaIds[i],
+        index: i,
       },
-      {
-        status: 200,
-      },
-    );
-  } catch (error) {
+    });
+  }
+}
+
+return NextResponse.json(
+  {
+    message: "Product updated successfully",
+  },
+  {
+    status: 200,
+  },
+);
+} catch (error) {
     return catchError(error);
   }
 }

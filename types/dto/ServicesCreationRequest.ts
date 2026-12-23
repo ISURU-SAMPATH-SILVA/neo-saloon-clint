@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { array, z } from "zod";
 import {
   ServiceCategory,
   ServiceStatus,
@@ -21,17 +21,7 @@ const isValidMediaUrlOrPath = (value: string) => {
   }
 };
 
-// Media Schema
-export const ServiceMediaSchema = z.object({
-  url: z
-    .string({ message: "Media URL is required" })
-    .trim()
-    .min(1, "Media URL is required")
-    .refine(isValidMediaUrlOrPath, {
-      message: "Please provide a valid HTTP(S) URL or relative path",
-    }),
-  type: MediaTypeEnum,
-});
+
 
 // Variant Schema
 export const ServiceVariantSchema = z.object({
@@ -49,10 +39,7 @@ export const ServiceVariantSchema = z.object({
     .number({ message: "Variant price must be a number" })
     .positive("Variant price must be greater than 0"),
   priorConsultationRequired: z.boolean().default(false),
-  media: z
-    .array(ServiceMediaSchema)
-    .max(20, "A variant cannot have more than 20 media items")
-    .default([]),
+ mediaids: z.array(z.string()),
 });
 
 // Main Service Creation Schema
@@ -99,10 +86,8 @@ const ServiceCreationRequestSchema = z.object({
       }
     )
     .default([]),
-  media: z
-    .array(ServiceMediaSchema)
-    .max(20, "A service cannot have more than 20 media items")
-    .default([]),
+mediaids: z.array(z.string()),
+
 });
 
 export default ServiceCreationRequestSchema;
@@ -111,4 +96,3 @@ export type ServiceCreationRequest = z.infer<
   typeof ServiceCreationRequestSchema
 >;
 export type ServiceVariantRequest = z.infer<typeof ServiceVariantSchema>;
-export type ServiceMediaRequest = z.infer<typeof ServiceMediaSchema>;

@@ -44,7 +44,7 @@ export const ProductUpdateRequestSchema = z.object({
   compareAt: z.number().min(0, "Compare at price must be 0 or greater").optional(),
   brand: z.string().trim().max(100, "Brand must be 100 characters or less").optional(),
   model: z.string().trim().max(100, "Model must be 100 characters or less").optional(),
-  media:MediaArrySchema.optional()
+mediaIds: z.array(z.string()).default([]),
 });
 
 
