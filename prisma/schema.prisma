@@ -22,7 +22,7 @@ model User {
   firstName   String
   lastName    String
   password    String
-
+uploadedMedia        Media[]           @relation("UploadedMedia")
   role                 String            @default("CUSTOMER")
   status               String            @default("ACTIVE") // ACTIVE, BANNED, SUSPENDED
   createDate           DateTime          @default(now())
@@ -86,14 +86,17 @@ enum MediaLocation {
 }
 
 model Media {
-  id          String               @id @default(uuid())
-  url         String
-  type        MediaType
-  location    MediaLocation        @default(SUPABASE)
-  productMeda ProductMediaRecode[]
-  variantId   VariantMediaRecode[]
-  serviceId   ServiceMediaRecode[]
-  userId      UserMediaRecode[]
+  id           String               @id @default(uuid())
+  url          String
+  type         MediaType
+  location     MediaLocation        @default(SUPABASE)
+  uploadedById String?
+  uploadedBy   User?                @relation("UploadedMedia", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime             @default(now())
+  productMeda  ProductMediaRecode[]
+  variantId    VariantMediaRecode[]
+  serviceId    ServiceMediaRecode[]
+  userId       UserMediaRecode[]
 }
 
 enum OrderDeliveryStatus {
