@@ -92,7 +92,7 @@ export function getMediaType(file: File): MediaType {
 		throw new InvalidFileError("Unknown media type");
 	}
 }
-export async function uploadFileToSupabase(file: File) {
+export async function uploadFileToSupabase(file: File, userId: string) {
 	if (!isValidFile(file)) {
 		throw new InvalidFileError(
 			"Invalid file type or size. Only JPEG, PNG, WebP, and PDF under 10MB are allowed.",
@@ -120,14 +120,14 @@ export async function uploadFileToSupabase(file: File) {
 	);
 }
 
-	try {
+try {
 		const media = await prisma.media.create({
 			data: {
 				url: uniqueFileName,
 				type: getMediaType(file),
+				uploadedById: userId,
 			},
 		});
-
 		return media;
 	} catch (error) {
 		

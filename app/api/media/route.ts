@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
 
       const uploadedMedia = [];
       for (const file of files) {
-        const media = await uploadFileToSupabase(file as File);
+        const media = await uploadFileToSupabase(file as File, user.id);
         uploadedMedia.push(media);
       }
 
