@@ -40,14 +40,14 @@ export async function POST(requst: NextRequest) {
   if(user.status !="ACTIVE"){
     if(user.status === "BANNED"){
         return NextResponse.json({
-      messeage:"Your Account is BANNED. Please contact the administrator"
+      message:"Your Account is BANNED. Please contact the administrator"
     },{
       status:403
     })
 
     }else if(user.status === "SUSPENDED"){
       return NextResponse.json({
-        messeage:"Your Account is SUSPENDED. Please contact the administrator"
+        message:"Your Account is SUSPENDED. Please contact the administrator"
       },
     {
       status:403
@@ -56,7 +56,7 @@ export async function POST(requst: NextRequest) {
 
     else{
       return NextResponse.json({
-        messeage:"Your Account is INACTIVE. Please contact the administrator"
+        message:"Your Account is INACTIVE. Please contact the administrator"
       },
     {
       status:403
@@ -85,7 +85,7 @@ export async function POST(requst: NextRequest) {
       lastName: user.lastName,
       role: user.role,
       privileges: user.privileges,
-    }).setProtectedHeader({ alg: "HS256" }).sign(secrer)
+    }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(secrer)
    
 const response = NextResponse.json({
    message:"Login successful",
@@ -96,7 +96,7 @@ const response = NextResponse.json({
     name:"UserLoging",//UserLoging web token eka cookie ekakata set karanawa
     value:token,
     httpOnly:true,
-    secure:false,
+   secure: process.env.NODE_ENV === "production",
   sameSite:"lax",
   maxAge:60*60*24*7,//7 days
   })
@@ -105,9 +105,21 @@ const response = NextResponse.json({
   
   else {
     return NextResponse.json({
-      message: "password is incorrect",
+      message: "user not found"
     },{
       status:401
     });
   }
+}
+export async function DELETE() {
+  const response = NextResponse.json({ message: "Logout successful" });
+  response.cookies.set({
+    name: "UserLoging",
+    value: "",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 0,
+  });
+  return response;
 }

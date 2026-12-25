@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const allowedOrigins = [
-  'http://localhost:3001',
-];
+const allowedOrigins = (
+  process.env.ALLOWED_ORIGINS || "http://localhost:3001"
+)
+  .split(",")
+  .map((o) => o.trim());
 
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',

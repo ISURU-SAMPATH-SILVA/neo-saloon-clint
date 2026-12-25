@@ -6,15 +6,17 @@ import ServiceCreationRequestSchema from "@/types/dto/ServicesCreationRequest";
 import catchError from "@/types/errorHdaling/catch";
 import { getUser, isPrivileges } from "@/utils/authorization";
 import { getFirstError } from "@/utils/getFristZodeError";
-import { request } from "http";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
+    const rawPage = Number.parseInt(searchParams.get("pageNumber") ?? "1", 10);
+    const rawSize = Number.parseInt(searchParams.get("pageSize") ?? "10", 10);
     const params = {
-      pageNumber: Number(searchParams.get("pageNumber")) || 1,
-      pageSize: Number(searchParams.get("pageSize")) || 10,
+      pageNumber: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
+      pageSize:
+        Number.isFinite(rawSize) && rawSize > 0 ? Math.min(rawSize, 50) : 10,
     };
 
     const hasPrivilege = await isPrivileges(request, "service : read");
@@ -77,7 +79,8 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     if (error instanceof Error) {
-      return NextResponse.json({ message: error.message }, { status: 400 });
+      return NextResponse.json({ message: error.message },
+         { status: 400 });
     }
 
     console.error("Create order error:", error);
@@ -114,7 +117,7 @@ export async function PUT(request: NextRequest) {
     const serviceId = request.nextUrl.searchParams.get("serviceId") || "";
     const body = await request.json();
     const validationResult = ServiceCreationRequestSchema.safeParse(body);
-     if (!validationResult.success) {
+    if (!validationResult.success) {
       const message = getFirstError(validationResult.error);
 
       return NextResponse.json(
@@ -126,44 +129,35 @@ export async function PUT(request: NextRequest) {
         },
       );
     }
-await editService(validationResult.data , serviceId)
-return NextResponse.json(
-    {
-        message:"Service Update succesfully"
-    }
-)
-
+    await editService(validationResult.data, serviceId);
+    return NextResponse.json({
+      message: "Service Update succesfully",
+    });
   } catch (error) {
-    if(error instanceof Error){
-      return NextResponse.json(
-       {
-         massage:error.message
-       },{
-        status:400
-       }
-      )
+    if (error instanceof Error) {
+      return NextResponse.json({ message: error.message },
+         { status: 400 });
     }
+    return catchError(error);
   }
 }
 export async function DELETE(request: NextRequest) {
   try {
     if (!(await isPrivileges(request, "service : delete"))) {
-      return NextResponse.json(
-        { massage: "Forbidden" },
-        { status: 403 }
-      );
+      return NextResponse.json({ massage: "Forbidden" }, { status: 403 });
     }
 
     const serviceId = request.nextUrl.searchParams.get("serviceId") || "";
     await deleteService(serviceId);
-    
+
     return NextResponse.json(
       { massage: "service delete successfully" },
-      { status: 200 }
+      { status: 200 },
     );
-  } catch (error) {
+ } catch (error) {
     if (error instanceof Error) {
-      return NextResponse.json({ massage: error.message }, { status: 400 });
+      return NextResponse.json({ message: error.message }, { status: 400 });
     }
+    return catchError(error);
   }
 }

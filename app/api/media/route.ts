@@ -38,7 +38,12 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-
+    if (files.length > 10) {
+      return NextResponse.json(
+        { message: "You can upload a maximum of 10 files at a time" },
+        { status: 400 },
+      );
+    }
     const preferredStorageProvider =
       process.env.PREFERD_STORAGE_PROVIDER || "SUPABASE";
 

@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   const params =getPaginationInfo(request)
   const userCount = await prisma.user.count();
   const totalPages = Math.ceil(userCount /params.pageSize); //pages gana
-  if (params.pageNumber < 1 || params.pageNumber > totalPages) {
+ if (params.pageNumber < 1 || (totalPages > 0 && params.pageNumber > totalPages)) {
     return NextResponse.json(
       {
         message: "Page Numaber Exceed the total pages",
@@ -92,16 +92,16 @@ export async function POST(request: NextRequest) {
         },
       );
     }
-    const paswordHash = await bcrypt.hash(body.password, 12); //bcrypt walin pasword eka hash kirima
-    await prisma.user.create({
-      data: {
-        email: body.email,
-        firstName: body.firstName,
-        lastName: body.lastName,
-        password: paswordHash,
-        phoneNumber: body.phoneNumber,
-      },
-    });
+ const paswordHash = await bcrypt.hash(parseResult.password, 12);
+await prisma.user.create({
+  data: {
+    email: parseResult.email,
+    firstName: parseResult.firstName,
+    lastName: parseResult.lastName,
+    password: paswordHash,
+    phoneNumber: parseResult.phoneNumber,
+  },
+});
     return NextResponse.json(
       {
         message: "user create sussfully..",
@@ -159,10 +159,10 @@ export async function PUT(request: NextRequest) {
     );
   }
   try {
-    const body = await request.json();
+    const parsedBody = await request.json();
     if (requestUser.id == id) {
       //not allo privalage and role
-       UserSelfUpdateRequestSchem.parse(body);
+       UserSelfUpdateRequestSchem.parse(parsedBody);
       const user = await prisma.user.findUnique({
         where: {
           id: id,
@@ -171,7 +171,7 @@ export async function PUT(request: NextRequest) {
       if (user == null) {
         return NextResponse.json(
           {
-            message: "id is required",
+            message: "User not found",
           },
           {
             status: 404,
@@ -183,11 +183,11 @@ export async function PUT(request: NextRequest) {
           id: id,
         },
         data: {
-          email: body.email || user.email,
-          firstName: body.firstName || user.firstName,
-          lastName: body.lastName || user.lastName,
-          phoneNumber: body.phoneNumber || user.phoneNumber,
-          profileImage: body.profileImage || user.profileImage,
+          email: parsedBody.email || user.email,
+          firstName: parsedBody.firstName || user.firstName,
+          lastName: parsedBody.lastName || user.lastName,
+          phoneNumber: parsedBody.phoneNumber || user.phoneNumber,
+          profileImage: parsedBody.profileImage || user.profileImage,
         },
       });
       return NextResponse.json(
@@ -211,7 +211,7 @@ export async function PUT(request: NextRequest) {
           },
         );
       }
-      UserUpdateByAdminRequestSchema.parse(body);
+      UserUpdateByAdminRequestSchema.parse(parsedBody);
       const user = await prisma.user.findUnique({
         where: {
           id: id || "000000",
@@ -233,14 +233,14 @@ export async function PUT(request: NextRequest) {
           id: id,
         },
         data: {
-          email: body.email || user.email,
-          firstName: body.firstName || user.firstName,
-          lastName: body.lastName || user.lastName,
-          phoneNumber: body.phoneNumber || user.phoneNumber,
-          profileImage: body.profileImage || user.profileImage,
-          role: body.role || user.role,
-          status: body.status || user.status,
-          privileges: body.privileges || user.privileges,
+          email: parsedBody.email || user.email,
+          firstName: parsedBody.firstName || user.firstName,
+          lastName: parsedBody.lastName || user.lastName,
+          phoneNumber: parsedBody.phoneNumber || user.phoneNumber,
+          profileImage: parsedBody.profileImage || user.profileImage,
+          role: parsedBody.role || user.role,
+          status: parsedBody.status || user.status,
+          privileges: parsedBody.privileges || user.privileges,
         },
       });
       return NextResponse.json(
