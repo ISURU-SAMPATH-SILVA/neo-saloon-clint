@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     if (!user) {
       return NextResponse.json(
         {
-          massage: "unauthorized",
+          message: "unauthorized",
         },
         {
           status: 401,
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     if (!(await isPrivileges(request, "service : create"))) {
       return NextResponse.json(
         {
-          massage: "unauthorized",
+          message: "unauthorized",
         },
         {
           status: 403,
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     const respons = await createService(validationResult.data);
     return NextResponse.json(
       {
-        massage: "Services create Successfully",
+        message: "Services create Successfully",
       },
       {
         status: 201,
@@ -97,7 +97,7 @@ export async function PUT(request: NextRequest) {
     if (!user) {
       return NextResponse.json(
         {
-          massage: "unauthorized",
+          message: "unauthorized",
         },
         {
           status: 401,
@@ -107,7 +107,7 @@ export async function PUT(request: NextRequest) {
     if (!(await isPrivileges(request, "service : update"))) {
       return NextResponse.json(
         {
-          massage: "unauthorized",
+          message: "unauthorized",
         },
         {
           status: 403,
@@ -144,14 +144,14 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     if (!(await isPrivileges(request, "service : delete"))) {
-      return NextResponse.json({ massage: "Forbidden" }, { status: 403 });
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
     const serviceId = request.nextUrl.searchParams.get("serviceId") || "";
     await deleteService(serviceId);
 
     return NextResponse.json(
-      { massage: "service delete successfully" },
+      { message: "service delete successfully" },
       { status: 200 },
     );
  } catch (error) {

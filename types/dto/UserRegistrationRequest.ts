@@ -6,7 +6,7 @@ const userRegistaionRequestSchema = z.object({
   lastName: z.string().max(20),
  password: z
   .string()
-  .min(3, "Password must be at least 3 characters long")
+  .min(8, "Password must be at least 8 characters long")
   .max(25, "Password must not exceed 25 characters")
   .regex(/[A-Z]/, "Password must contain at least one uppercase letter (A-Z)")
   .regex(/[a-z]/, "Password must contain at least one lowercase letter (a-z)")

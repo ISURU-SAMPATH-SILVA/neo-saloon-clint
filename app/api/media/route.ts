@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       for (const file of files) {
         if (!isValidFile(file)) {
           throw new InvalidFileError(
-            "Invalid file type or size. Only JPEG, PNG, WebP, and PDF under 10MB are allowed.",
+            "Invalid file type or size. Images/PDFs must be under 10MB and videos (MP4, WebM, MOV) under 50MB.",
           );
         }
       }

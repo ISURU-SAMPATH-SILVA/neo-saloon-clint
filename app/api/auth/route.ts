@@ -29,7 +29,7 @@ export async function POST(requst: NextRequest) {
   });
   if (user == null) {
     return NextResponse.json({
-      message: "user not found",
+   message: "Invalid email or password",
       
     },{
 
@@ -105,7 +105,7 @@ const response = NextResponse.json({
   
   else {
     return NextResponse.json({
-      message: "user not found"
+      message: "Invalid email or password"
     },{
       status:401
     });
